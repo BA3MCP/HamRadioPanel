@@ -1,6 +1,6 @@
 # HamRadioPanel
 
-一个单文件面板，给 26.2 Fabric 服务端用。
+一个单文件面板，Minecraft服务端用。
 
 源码按 Apache License 2.0 发布。
 
@@ -27,7 +27,7 @@
 
 再双击一次 exe 不会开第二个面板，会直接把已经在跑的那个页面打开。
 
-面板自己在后台跑的那些命令（`tasklist` 读内存、`reg query` 找 Java、`java -version` 认版本、`taskkill` 收进程）全部在隐藏窗口里执行，你不会再看到黑框一闪而过。1.0.1 修的就是这个：以前每次刷新内存占用都会弹一个 `C:\\\\Windows\\\\System32\\\\tasklist.exe` 窗口。
+面板自己在后台跑的那些命令（`tasklist` 读内存、`reg query` 找 Java、`java -version` 认版本、`taskkill` 收进程）全部在隐藏窗口里执行，你不会再看到黑框一闪而过。1.0.1 修的就是这个：以前每次刷新内存占用都会弹一个 `C:\\\\\\\\Windows\\\\\\\\System32\\\\\\\\tasklist.exe` 窗口。
 
 ## 六页功能
 
@@ -67,7 +67,7 @@
 
 ## 检测Java
 
-顺序：`JAVA\\\_HOME` → 注册表（JavaSoft / Adoptium / Microsoft）→ `PATH` 里的 `java` → `Program Files` 下的常见 JDK 目录 → `.minecraft\\\\runtime` 里的运行时。每个候选都真跑一次 `java -version` 看主版本，优先 25。
+顺序：`JAVA\\\\\\\_HOME` → 注册表（JavaSoft / Adoptium / Microsoft）→ `PATH` 里的 `java` → `Program Files` 下的常见 JDK 目录 → `.minecraft\\\\\\\\runtime` 里的运行时。每个候选都真跑一次 `java -version` 看主版本，优先 25。
 
 **注意**：如果 `start.bat` 里写死了 java 路径（LittleSkin + authlib-injector 那一串），面板只负责执行这个 bat，bat 里用哪个 java 由 bat 决定。面板探测到的 Java 只在你选择「不用脚本、用 java -jar」时才真正参与启动。
 
