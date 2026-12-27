@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<!--
+  Copyright 2026 BA3MCP
+  Licensed under the Apache License, Version 2.0
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>服务器面板</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root{
+    --bg:#0f1216; --panel:#161b21; --panel2:#1c222a; --line:#2a323c;
+    --text:#dfe6ee; --dim:#8b98a6; --acc:#3ea6ff; --ok:#3ddc84; --warn:#ffb84d; --bad:#ff5f56;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:14px/1.55 "Segoe UI","Microsoft YaHei",system-ui,sans-serif}
+  button{font:inherit;cursor:pointer;border-radius:6px;border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:6px 12px}
+  button:hover{border-color:#3d4855}
+  button.primary{background:#1d5fa8;border-color:#2a74c5}
+  button.danger{background:#7c2b28;border-color:#a03a36}
+  button.ok{background:#226b41;border-color:#2f8a54}
+  button:disabled{opacity:.42;cursor:not-allowed}
+  input,select,textarea{font:inherit;background:#0c1014;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:6px 8px;outline:none}
+  input:focus,select:focus,textarea:focus{border-color:#3a6ea8}
+  header{display:flex;align-items:center;gap:14px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+  .logo{font-weight:700;letter-spacing:.5px}
+  .dot{width:9px;height:9px;border-radius:50%;display:inline-block;background:#555}
+  .dot.on{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+  .dot.busy{background:var(--warn);box-shadow:0 0 8px var(--warn)}
+  .dot.off{background:#5c6875}
+  .stat{color:var(--dim)}
+  .stat b{color:var(--text);font-weight:600}
+  nav{display:flex;gap:2px;padding:0 12px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:49px;z-index:19;flex-wrap:wrap}
+  nav button{border:0;background:transparent;border-bottom:2px solid transparent;border-radius:0;padding:10px 14px;color:var(--dim)}
+  nav button.act{color:var(--text);border-bottom-color:var(--acc)}
+  main{padding:16px;max-width:1500px;margin:0 auto}
+  .page{display:none}
+  .page.act{display:block}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px}
+  .card h3{margin:0 0 10px;font-size:14px;color:var(--dim);font-weight:600;letter-spacing:.5px}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .grow{flex:1;min-width:0}
+  .term{background:#080b0e;border:1px solid var(--line);border-radius:8px;height:46vh;overflow:auto;padding:10px;font:12.5px/1.5 Consolas,"Cascadia Mono",monospace;white-space:pre-wrap;word-break:break-all}
+  .term .warn{color:var(--warn)}
+  .term .err{color:var(--bad)}
+  .term .sys{color:#6f8ba6}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+  th{color:var(--dim);font-weight:600;position:sticky;top:0;background:var(--panel)}
+  tbody tr:hover{background:#1a2129}
+  .tag{display:inline-block;padding:1px 6px;border-radius:4px;font-size:11.5px;border:1px solid var(--line);color:var(--dim)}
+  .tag.client{color:#c9a0ff;border-color:#5a4278}
+  .tag.server{color:#8fd3a0;border-color:#38664a}
+  .tag.off{color:#7b8794}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+  .kv{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px}
+  .kv .k{color:var(--dim);font-size:12px}
+  .kv .v{font-size:19px;font-weight:600;margin-top:2px}
+  .kv .s{color:var(--dim);font-size:12px;margin-top:2px}
+  .split{display:grid;grid-template-columns:1.35fr 1fr;gap:14px}
+  @media(max-width:960px){.split{grid-template-columns:1fr}}
+  .bar{height:6px;background:#0c1014;border-radius:4px;overflow:hidden;margin-top:6px}
+  .bar i{display:block;height:100%;background:var(--acc)}
+  .muted{color:var(--dim)}
+  .mono{font-family:Consolas,"Cascadia Mono",monospace}
+  .list{max-height:56vh;overflow:auto}
+  .empty{color:var(--dim);padding:16px;text-align:center}
+  .toast{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px;z-index:60}
+  .toast div{background:#1e2731;border:1px solid var(--line);border-left:3px solid var(--acc);padding:9px 13px;border-radius:6px;box-shadow:0 6px 20px #0008;max-width:420px}
+  .toast div.bad{border-left-color:var(--bad)}
+  .toast div.ok{border-left-color:var(--ok)}
+  .inline{display:flex;gap:8px;align-items:center}
+  .sep{width:1px;height:20px;background:var(--line)}
+  .hint{font-size:12px;color:var(--dim)}
+  .pill{padding:2px 8px;border-radius:99px;border:1px solid var(--line);font-size:12px;color:var(--dim)}
+</style>
+</head>
+<body>
+<header>
+  <span class="logo">HamRadio 面板</span>
+  <span class="dot" id="dot"></span>
+  <span class="stat" id="stText">未连接</span>
+  <span class="sep"></span>
+  <span class="stat">在线 <b id="stOnline">0</b></span>
+  <span class="stat">内存 <b id="stMem">-</b></span>
+  <span class="stat">运行 <b id="stUp">-</b></span>
+  <span class="sep"></span>
+  <span class="stat">hamradio <b id="stMod">-</b></span>
+  <span class="grow"></span>
+  <span class="pill" id="stDir" title="服务端目录">-</span>
+  <button id="btnExit" title="只退出面板，服务端继续运行">退出面板</button>
+</header>
+
+<nav id="nav">
+  <button data-p="console" class="act">控制台</button>
+  <button data-p="players">玩家</button>
+  <button data-p="mods">Mod</button>
+  <button data-p="backups">备份</button>
+  <button data-p="tasks">定时</button>
+  <button data-p="check">自检</button>
+</nav>
+
+<main>
+  <!-- 控制台 -->
+  <section class="page act" id="p-console">
+    <div class="card">
+      <div class="row">
+        <button class="ok" id="btnStart">启动</button>
+        <button class="primary" id="btnRestart">重启</button>
+        <button id="btnStop">停止</button>
+        <button class="danger" id="btnKill">强制结束</button>
+        <span class="sep"></span>
+        <button id="btnBackup">立即备份</button>
+        <button id="btnSaveAll">保存存档</button>
+        <button id="btnBroadcast">广播</button>
+        <span class="grow"></span>
+        <span class="hint" id="procText"></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <input class="grow mono" id="cmdInput" placeholder="输入命令，回车发送（不用加 /）" />
+        <button class="primary" id="btnSend">发送</button>
+      </div>
+      <div class="row" id="presets" style="margin-top:8px"></div>
+    </div>
+
+    <div class="card">
+      <h3>控制台输出</h3>
+      <div class="term" id="term"></div>
+      <div class="row" style="margin-top:8px">
+        <label class="hint"><input type="checkbox" id="autoScroll" checked /> 自动滚到底</label>
+        <span class="grow"></span>
+        <button id="btnClearTerm">清屏</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 玩家 -->
+  <section class="page" id="p-players">
+    <div class="split">
+      <div class="card">
+        <h3>在线玩家 <span class="hint" id="onlineHint"></span></h3>
+        <div id="onlineBox"></div>
+        <h3 style="margin-top:16px">全部玩家</h3>
+        <div class="list">
+          <table><thead><tr><th>玩家</th><th>状态</th><th>累计时长</th><th></th></tr></thead><tbody id="allPlayers"></tbody></table>
+        </div>
+      </div>
+      <div class="card" id="detailCard">
+        <h3>玩家详情</h3>
+        <div id="detailBody" class="empty">点左边任意玩家查看</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Mod -->
+  <section class="page" id="p-mods">
+    <div class="card">
+      <div class="row">
+        <input id="modSearch" placeholder="搜索名字 / id / 文件名" class="grow" />
+        <select id="modFilter">
+          <option value="">全部</option>
+          <option value="on">仅启用</option>
+          <option value="off">仅禁用</option>
+          <option value="client">仅客户端</option>
+          <option value="server">仅服务端</option>
+        </select>
+        <button id="btnModUpload">上传 jar</button>
+        <input type="file" id="modFile" accept=".jar" multiple style="display:none" />
+        <button id="btnModRefresh">刷新</button>
+      </div>
+      <div class="hint" style="margin-top:8px">禁用 = 把文件名改成 .jar.disabled，不会删文件；下次启动生效。</div>
+    </div>
+    <div class="card">
+      <div class="list" style="max-height:66vh">
+        <table>
+          <thead><tr><th>名称</th><th>ID</th><th>版本</th><th>端</th><th>大小</th><th>修改时间</th><th>状态</th><th></th></tr></thead>
+          <tbody id="modBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 备份 -->
+  <section class="page" id="p-backups">
+    <div class="card">
+      <div class="row">
+        <input id="backupLabel" placeholder="备注，比如 开荒前" class="grow" />
+        <button class="primary" id="btnNewBackup">开始备份</button>
+        <button id="btnBackupRefresh">刷新</button>
+        <span class="sep"></span>
+        <span class="hint">保留</span>
+        <input id="keepInput" type="number" min="1" max="99" style="width:70px" />
+        <span class="hint">份</span>
+        <button id="btnSaveKeep">保存</button>
+      </div>
+      <div class="hint" style="margin-top:8px">备份会先 save-off 再 save-all flush，等日志出现保存完成才打包，完成后自动 save-on。包含存档目录和 config。</div>
+    </div>
+    <div class="card">
+      <div class="list" style="max-height:66vh">
+        <table>
+          <thead><tr><th>时间</th><th>备注</th><th>大小</th><th>文件</th><th></th></tr></thead>
+          <tbody id="backupBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 定时 -->
+  <section class="page" id="p-tasks">
+    <div class="card">
+      <h3>新建任务</h3>
+      <div class="row">
+        <input id="tName" placeholder="任务名，比如 每日四点半备份" style="flex:2;min-width:200px" />
+        <select id="tKind">
+          <option value="backup">备份</option>
+          <option value="restart">重启</option>
+          <option value="stop">停止</option>
+          <option value="command">执行命令</option>
+          <option value="broadcast">广播</option>
+        </select>
+        <select id="tMode">
+          <option value="daily">每天定时</option>
+          <option value="every">每 N 小时</option>
+          <option value="interval">每 N 分钟</option>
+        </select>
+        <input id="tDaily" type="time" value="04:30" />
+        <input id="tEvery" type="number" min="1" max="24" value="6" style="width:70px;display:none" />
+        <input id="tMinutes" type="number" min="1" max="1440" value="60" style="width:80px;display:none" />
+        <input id="tText" placeholder="命令内容 / 广播文字" class="grow" style="display:none" />
+        <button class="primary" id="btnAddTask">添加</button>
+      </div>
+    </div>
+    <div class="card">
+      <table>
+        <thead><tr><th>任务</th><th>类型</th><th>周期</th><th>下次</th><th>上次</th><th>结果</th><th>状态</th><th></th></tr></thead>
+        <tbody id="taskBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 自检 -->
+  <section class="page" id="p-check">
+    <div class="card">
+      <div class="row">
+        <button class="primary" id="btnSelfCheck">运行自检</button>
+        <button id="btnRedetect">重新探测目录</button>
+        <span class="hint">自检只读，不会改动任何文件</span>
+      </div>
+      <div id="checkBody" style="margin-top:12px"></div>
+    </div>
+
+    <div class="card">
+      <h3>启动方式</h3>
+      <div class="row">
+        <span class="hint">优先用现有脚本</span>
+        <select id="selScript" class="grow"></select>
+        <span class="hint">没有脚本时用</span>
+        <select id="selJar" class="grow"></select>
+        <button id="btnSaveLaunch">保存</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <label class="hint"><input type="checkbox" id="chkAutoRestart" /> 异常退出自动重启（5 分钟内最多 3 次）</label>
+        <span class="grow"></span>
+        <span class="hint">面板密码</span>
+        <input id="passInput" type="password" placeholder="留空则不设密码" style="width:180px" />
+        <button id="btnSavePass">保存</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>server.properties 常用项</h3>
+      <div class="grid" id="propsGrid"></div>
+      <div class="row" style="margin-top:10px">
+        <button class="primary" id="btnSaveProps">保存修改</button>
+        <span class="hint">改完要重启服务端才生效；spawn-protection 是边长参数，实际范围是 2×值+1</span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+let PASS = localStorage.getItem("panelPass") || "";
+let STATUS = null, ALLPLAYERS = [], MODS = [], BACKUPS = [], TASKS = [], CURPLAYER = "";
+let termSeq = 0;
+
+function toast(msg, kind) {
+  const d = document.createElement("div");
+  d.textContent = msg;
+  if (kind) d.className = kind;
+  $("#toast").appendChild(d);
+  setTimeout(() => d.remove(), kind === "bad" ? 6000 : 3200);
+}
+
+async function api(path, opt = {}) {
+  opt.headers = Object.assign({}, opt.headers, { "X-Panel-Pass": PASS });
+  if (opt.body && !(opt.body instanceof FormData)) {
+    opt.headers["Content-Type"] = "application/json";
+  }
+  const r = await fetch(path, opt);
+  let j = null;
+  try { j = await r.json(); } catch (e) { throw new Error("返回不是 JSON（" + r.status + "）"); }
+  if (r.status === 401) {
+    const p = prompt("面板需要密码");
+    if (p !== null) {
+      PASS = p; localStorage.setItem("panelPass", p);
+      return api(path, opt);
+    }
+    throw new Error("需要密码");
+  }
+  if (!r.ok || j.ok === false) throw new Error(j.error || ("HTTP " + r.status));
+  return j;
+}
+
+function fmtDur(sec) {
+  sec = Math.max(0, Math.floor(sec || 0));
+  const d = Math.floor(sec / 86400), h = Math.floor(sec % 86400 / 3600), m = Math.floor(sec % 3600 / 60);
+  if (d > 0) return d + " 天 " + h + " 小时";
+  if (h > 0) return h + " 小时 " + m + " 分";
+  return m + " 分";
+}
+function fmtSize(n) {
+  if (!n) return "0 B";
+  const u = ["B", "KB", "MB", "GB", "TB"];
+  let i = 0, v = n;
+  while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; }
+  return v.toFixed(v >= 10 || i === 0 ? 0 : 1) + " " + u[i];
+}
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+/* ---------- 顶栏与状态 ---------- */
+async function refreshStatus() {
+  let j;
+  try { j = await api("/api/status"); }
+  catch (e) { $("#dot").className = "dot off"; $("#stText").textContent = "面板未连接"; return; }
+  STATUS = j;
+  const p = j.proc;
+  const dot = $("#dot");
+  let txt = "已停止";
+  dot.className = "dot off";
+  if (p.starting) { dot.className = "dot busy"; txt = "启动中"; }
+  else if (p.stopping) { dot.className = "dot busy"; txt = "停止中"; }
+  else if (p.running) {
+    dot.className = "dot on"; txt = "运行中";
+  }
+  if (!p.running && p.exitCode && p.exitCode !== 0 && !p.starting) {
+    dot.className = "dot"; dot.style.background = "var(--bad)"; txt = "已退出（" + p.exitCode + "）";
+  } else {
+    dot.style.background = "";
+  }
+  $("#stText").textContent = txt;
+  $("#stOnline").textContent = (j.online || []).length;
+  $("#stMem").textContent = p.running && p.memKB ? (p.memKB / 1024).toFixed(0) + " MB" : "-";
+  $("#stUp").textContent = p.running ? fmtDur(p.uptimeSec) : "-";
+  $("#stMod").textContent = (j.det && j.det.modVersion) ? j.det.modVersion : "未检出";
+  $("#stDir").textContent = (j.det && j.det.serverDir) ? j.det.serverDir : "-";
+  $("#procText").textContent = p.running ? ("PID " + p.pid) : (j.det && j.det.script ? "启动脚本 " + j.det.script : "");
+
+  $("#btnStart").disabled = p.running || p.starting || p.stopping;
+  $("#btnStop").disabled = !p.running;
+  $("#btnRestart").disabled = p.starting || p.stopping;
+  $("#btnKill").disabled = !p.running;
+  if (j.state && j.state.presets) renderPresets(j.state.presets);
+  if (j.state) { $("#chkAutoRestart").checked = !!j.state.autoRestart; $("#keepInput").value = j.state.backupKeep || 7; }
+  if (j.backup && j.backup.busy) $("#procText").textContent = "备份中：" + (j.backup.msg || "");
+}
+
+function renderPresets(list) {
+  const box = $("#presets");
+  if (box.dataset.sig === JSON.stringify(list)) return;
+  box.dataset.sig = JSON.stringify(list);
+  box.innerHTML = list.map(c => `<button data-cmd="${esc(c)}">${esc(c)}</button>`).join("");
+  box.querySelectorAll("button").forEach(b => b.onclick = () => sendCmd(b.dataset.cmd));
+}
+
+/* ---------- 控制台 ---------- */
+function addTerm(text) {
+  const t = $("#term");
+  const atBottom = t.scrollTop + t.clientHeight >= t.scrollHeight - 40;
+  const cls = /ERROR|Exception|Caused by/.test(text) ? "err" : (/WARN/.test(text) ? "warn" : (/^\[panel\]|^\[定时\]/.test(text) ? "sys" : ""));
+  const div = document.createElement("div");
+  if (cls) div.className = cls;
+  div.textContent = text;
+  t.appendChild(div);
+  if (t.childElementCount > 4000) t.removeChild(t.firstChild);
+  if ($("#autoScroll").checked && atBottom) t.scrollTop = t.scrollHeight;
+}
+
+async function sendCmd(cmd) {
+  if (!cmd) return;
+  try {
+    const j = await api("/api/command", { method: "POST", body: JSON.stringify({ cmd }) });
+    if (j.out) j.out.split("\n").forEach(l => l && addTerm("> " + l));
+  } catch (e) { toast(e.message, "bad"); }
+}
+
+$("#btnStart").onclick = async () => { try { await api("/api/start", { method: "POST" }); toast("正在启动"); } catch (e) { toast(e.message, "bad"); } };
+$("#btnStop").onclick = async () => { if (!confirm("发送 stop 让服务端正常退出？")) return; try { await api("/api/stop", { method: "POST" }); toast("已发送停止指令"); } catch (e) { toast(e.message, "bad"); } };
+$("#btnKill").onclick = async () => { if (!confirm("强制结束进程，可能丢存档，确定？")) return; try { await api("/api/kill", { method: "POST" }); toast("已结束进程"); } catch (e) { toast(e.message, "bad"); } };
+$("#btnRestart").onclick = async () => { try { await api("/api/restart", { method: "POST" }); toast("正在重启"); } catch (e) { toast(e.message, "bad"); } };
+$("#btnBackup").onclick = async () => {
+  try { await api("/api/backups", { method: "POST", body: JSON.stringify({ label: "手动" }) }); toast("备份已开始"); }
+  catch (e) { toast(e.message, "bad"); }
+};
+$("#btnSaveAll").onclick = () => sendCmd("save-all flush");
+$("#btnBroadcast").onclick = () => {
+  const msg = prompt("广播内容");
+  if (msg) sendCmd("say " + msg);
+};
+$("#btnSend").onclick = () => { const v = $("#cmdInput").value; $("#cmdInput").value = ""; sendCmd(v); };
+$("#cmdInput").onkeydown = e => { if (e.key === "Enter") { const v = e.target.value; e.target.value = ""; sendCmd(v); } };
+$("#btnClearTerm").onclick = () => { $("#term").innerHTML = ""; };
+
+function startLogStream() {
+  const es = new EventSource("/api/logs/stream?pass=" + encodeURIComponent(PASS));
+  es.onmessage = ev => {
+    try { const l = JSON.parse(ev.data); addTerm(l.text); } catch (e) {}
+  };
+  es.onerror = () => {
+    es.close();
+    setTimeout(() => { if (PASS) startLogStream(); else location.reload(); }, 4000);
+  };
+}
+
+/* ---------- 玩家 ---------- */
+async function loadPlayers() {
+  let j;
+  try { j = await api("/api/players"); } catch (e) { return; }
+  ALLPLAYERS = j.all || [];
+  $("#onlineHint").textContent = "(" + (j.online || []).length + " 人)";
+  $("#onlineBox").innerHTML = (j.online && j.online.length)
+    ? j.online.map(n => `<button data-n="${esc(n)}">${esc(n)}</button>`).join(" ")
+    : '<span class="muted">没有人在线</span>';
+  $("#onlineBox").querySelectorAll("button").forEach(b => b.onclick = () => showPlayer(b.dataset.n));
+
+  const rows = [];
+  for (const n of ALLPLAYERS) {
+    const online = (j.online || []).indexOf(n) >= 0;
+    rows.push(`<tr data-n="${esc(n)}" style="cursor:pointer">
+      <td>${esc(n)}</td>
+      <td>${online ? '<span class="tag" style="color:#3ddc84;border-color:#2f7a4c">在线</span>' : '<span class="tag off">离线</span>'}</td>
+      <td class="muted" data-lazy="dur">…</td>
+      <td><button data-n="${esc(n)}">详情</button></td></tr>`);
+  }
+  $("#allPlayers").innerHTML = rows.length ? rows.join("") : '<tr><td colspan="4" class="muted">还没有玩家记录</td></tr>';
+  $("#allPlayers").querySelectorAll("button").forEach(b => b.onclick = ev => { ev.stopPropagation(); showPlayer(b.dataset.n); });
+}
+
+async function showPlayer(name) {
+  CURPLAYER = name;
+  $("#detailBody").className = "";
+  $("#detailBody").innerHTML = '<div class="muted">读取中…</div>';
+  let j;
+  try { j = await api("/api/players/detail?name=" + encodeURIComponent(name)); }
+  catch (e) { $("#detailBody").innerHTML = '<div class="muted">' + esc(e.message) + "</div>"; return; }
+  const s = j.stats;
+  const rows = [
+    ["本次在线", s.online ? fmtDur(s.sessionSec) : "不在线"],
+    ["累计游戏时间", s.hasStats ? fmtDur(s.playSec) : "没有统计文件"],
+    ["破坏方块", s.hasStats ? s.mined : "—"],
+    ["放置方块", s.hasStats ? "≈ " + s.used : "—"],
+    ["击杀生物", s.hasStats ? s.mobKills : "—"],
+    ["死亡", s.hasStats ? s.deaths : "—"],
+    ["行走距离", s.hasStats ? (s.walkCm / 100000).toFixed(2) + " km" : "—"],
+    ["合成物品", s.hasStats ? s.crafted : "—"],
+    ["拾取物品", s.hasStats ? s.pickedUp : "—"],
+    ["损坏工具", s.hasStats ? s.broken : "—"],
+  ];
+  const kv = rows.map(r => `<div class="kv"><div class="k">${r[0]}</div><div class="v">${esc(r[1])}</div></div>`).join("");
+  const top = (arr, title) => (arr && arr.length)
+    ? `<h3 style="margin-top:14px">${title}</h3>` + arr.map(x =>
+        `<div class="row" style="justify-content:space-between"><span>${esc(x.key)}</span><span class="muted">${x.value}</span></div>`).join("")
+    : "";
+  $("#detailBody").innerHTML = `
+    <h3 style="margin-top:0">${esc(s.name)} <span class="tag">${s.uuid ? s.uuid.slice(0, 8) : "无记录"}</span>
+      ${s.online ? '<span class="tag" style="color:#3ddc84;border-color:#2f7a4c">在线</span>' : ""}</h3>
+    <div class="grid">${kv}</div>
+    <div class="row" style="margin-top:12px">
+      <button id="btnOp">给 OP</button>
+      <button id="btnDeop">收回 OP</button>
+    </div>
+    <div class="hint" style="margin-top:6px">「放置方块」原版没有独立统计，用 used 近似，数值会略高于真实放置量。</div>
+    ${top(s.topMined, "挖得最多的方块")}
+    ${top(s.topKilled, "杀得最多的生物")}`;
+  $("#btnOp").onclick = () => opPlayer(name, true);
+  $("#btnDeop").onclick = () => opPlayer(name, false);
+}
+
+async function opPlayer(name, op) {
+  if (!confirm((op ? "给 " : "收回 ") + name + " 的 OP？")) return;
+  try { await api("/api/players/op", { method: "POST", body: JSON.stringify({ name, op }) }); toast("已执行"); }
+  catch (e) { toast(e.message, "bad"); }
+}
+
+/* ---------- Mod ---------- */
+async function loadMods() {
+  let j;
+  try { j = await api("/api/mods"); } catch (e) { return; }
+  MODS = j.mods || [];
+  renderMods();
+}
+function renderMods() {
+  const q = $("#modSearch").value.trim().toLowerCase();
+  const f = $("#modFilter").value;
+  const rows = MODS.filter(m => {
+    if (q && !((m.name || "") + (m.id || "") + m.file).toLowerCase().includes(q)) return false;
+    if (f === "on" && !m.enabled) return false;
+    if (f === "off" && m.enabled) return false;
+    if (f === "client" && !m.client) return false;
+    if (f === "server" && m.client) return false;
+    return true;
+  }).map(m => {
+    const env = m.env ? `<span class="tag ${m.client ? "client" : "server"}">${m.client ? "客户端" : (m.env === "*" ? "两端" : esc(m.env))}</span>` : '<span class="tag off">非 Fabric</span>';
+    return `<tr>
+      <td title="${esc(m.file)}">${esc(m.name || m.file)}</td>
+      <td class="mono muted">${esc(m.id || "-")}</td>
+      <td class="mono">${esc(m.version || "-")}</td>
+      <td>${env}</td>
+      <td class="muted">${fmtSize(m.size)}</td>
+      <td class="muted">${esc(m.modTime)}</td>
+      <td>${m.enabled ? '<span class="tag" style="color:#3ddc84;border-color:#2f7a4c">启用</span>' : '<span class="tag off">禁用</span>'}</td>
+      <td class="row">
+        <button data-t="${esc(m.file)}">${m.enabled ? "禁用" : "启用"}</button>
+        <button class="danger" data-d="${esc(m.file)}">删除</button>
+      </td></tr>`;
+  });
+  $("#modBody").innerHTML = rows.length ? rows.join("") : '<tr><td colspan="8" class="muted">没有匹配的 Mod</td></tr>';
+  $("#modBody").querySelectorAll("button[data-t]").forEach(b => b.onclick = async () => {
+    try { await api("/api/mods/toggle", { method: "POST", body: JSON.stringify({ file: b.dataset.t }) }); loadMods(); }
+    catch (e) { toast(e.message, "bad"); }
+  });
+  $("#modBody").querySelectorAll("button[data-d]").forEach(b => b.onclick = async () => {
+    if (!confirm("确认删除 " + b.dataset.d + "？不会进回收站")) return;
+    try { await api("/api/mods/delete?file=" + encodeURIComponent(b.dataset.d)); loadMods(); toast("已删除"); }
+    catch (e) { toast(e.message, "bad"); }
+  });
+}
+$("#modSearch").oninput = renderMods;
+$("#modFilter").onchange = renderMods;
+$("#btnModRefresh").onclick = loadMods;
+$("#btnModUpload").onclick = () => $("#modFile").click();
+$("#modFile").onchange = async ev => {
+  const files = Array.from(ev.target.files || []);
+  for (const f of files) {
+    const fd = new FormData();
+    fd.append("file", f);
+    try { await api("/api/mods/upload", { method: "POST", body: fd }); toast("已上传 " + f.name, "ok"); }
+    catch (e) { toast(f.name + " 上传失败：" + e.message, "bad"); }
+  }
+  ev.target.value = "";
+  loadMods();
+};
+
+/* ---------- 备份 ---------- */
+async function loadBackups() {
+  let j;
+  try { j = await api("/api/backups"); } catch (e) { return; }
+  BACKUPS = j.list || [];
+  const rows = BACKUPS.map(b => `<tr>
+    <td class="mono">${esc(b.time)}</td>
+    <td>${esc(b.label)}</td>
+    <td class="muted">${fmtSize(b.size)}</td>
+    <td class="mono muted" title="${esc(b.file)}">${esc(b.file.slice(0, 34))}</td>
+    <td class="row">
+      <button data-dl="${esc(b.file)}">下载</button>
+      <button class="danger" data-rs="${esc(b.file)}">还原</button>
+      <button data-del="${esc(b.file)}">删除</button>
+    </td></tr>`);
+  $("#backupBody").innerHTML = rows.length ? rows.join("") : '<tr><td colspan="5" class="muted">还没有备份</td></tr>';
+  $("#backupBody").querySelectorAll("button[data-dl]").forEach(b => b.onclick = () => {
+    location.href = "/api/backups/download?file=" + encodeURIComponent(b.dataset.dl) + "&pass=" + encodeURIComponent(PASS);
+  });
+  $("#backupBody").querySelectorAll("button[data-del]").forEach(b => b.onclick = async () => {
+    if (!confirm("删除这份备份？")) return;
+    try { await api("/api/backups?file=" + encodeURIComponent(b.dataset.del), { method: "DELETE" }); loadBackups(); }
+    catch (e) { toast(e.message, "bad"); }
+  });
+  $("#backupBody").querySelectorAll("button[data-rs]").forEach(b => b.onclick = async () => {
+    if (!confirm("这会把当前存档换成这份备份（当前存档会先自动备份一次）。继续？")) return;
+    try { const j = await api("/api/backups/restore", { method: "POST", body: JSON.stringify({ file: b.dataset.rs }) }); toast(j.msg || "已开始还原", "ok"); }
+    catch (e) { toast(e.message, "bad"); }
+  });
+}
+$("#btnNewBackup").onclick = async () => {
+  try { await api("/api/backups", { method: "POST", body: JSON.stringify({ label: $("#backupLabel").value }) }); toast("备份已开始", "ok"); }
+  catch (e) { toast(e.message, "bad"); }
+};
+$("#btnBackupRefresh").onclick = loadBackups;
+$("#btnSaveKeep").onclick = async () => {
+  const keep = parseInt($("#keepInput").value || "7", 10);
+  try {
+    const st = STATUS && STATUS.state ? STATUS.state : {};
+    await api("/api/config", { method: "POST", body: JSON.stringify({ startScript: st.startScript || "", jar: st.jar || "", backupKeep: keep, presets: st.presets || [], autoRestart: !!st.autoRestart, password: PASS }) });
+    toast("已保存", "ok");
+  } catch (e) { toast(e.message, "bad"); }
+};
+
+/* ---------- 定时 ---------- */
+$("#tMode").onchange = () => {
+  const m = $("#tMode").value;
+  $("#tDaily").style.display = m === "daily" ? "" : "none";
+  $("#tEvery").style.display = m === "every" ? "" : "none";
+  $("#tMinutes").style.display = m === "interval" ? "" : "none";
+};
+$("#tKind").onchange = () => {
+  const k = $("#tKind").value;
+  $("#tText").style.display = (k === "command" || k === "broadcast") ? "" : "none";
+};
+async function loadTasks() {
+  let j;
+  try { j = await api("/api/tasks"); } catch (e) { return; }
+  TASKS = j.list || [];
+  const kindText = { backup: "备份", restart: "重启", stop: "停止", command: "命令", broadcast: "广播" };
+  const rows = TASKS.map(t => `<tr>
+    <td>${esc(t.name)}</td>
+    <td>${kindText[t.kind] || t.kind}</td>
+    <td>${esc(t.modeText)}</td>
+    <td class="mono muted">${esc(t.nextRun || "-")}</td>
+    <td class="mono muted">${esc(t.lastRun || "-")}</td>
+    <td class="muted">${esc(t.lastResult || "-")}</td>
+    <td>${t.enabled ? '<span class="tag" style="color:#3ddc84;border-color:#2f7a4c">启用</span>' : '<span class="tag off">停用</span>'}</td>
+    <td class="row">
+      <button data-tg="${t.id}" data-en="${t.enabled ? 1 : 0}">${t.enabled ? "停用" : "启用"}</button>
+      <button class="danger" data-cd="${t.id}">删除</button>
+    </td></tr>`);
+  $("#taskBody").innerHTML = rows.length ? rows.join("") : '<tr><td colspan="8" class="muted">还没有定时任务</td></tr>';
+  $("#taskBody").querySelectorAll("button[data-tg]").forEach(b => b.onclick = async () => {
+    const t = TASKS.find(x => x.id == b.dataset.tg);
+    try {
+      await api("/api/tasks", { method: "POST", body: JSON.stringify(Object.assign({}, t, { enabled: b.dataset.en === "0" })) });
+      loadTasks();
+    } catch (e) { toast(e.message, "bad"); }
+  });
+  $("#taskBody").querySelectorAll("button[data-cd]").forEach(b => b.onclick = async () => {
+    if (!confirm("删除这个任务？")) return;
+    try { await api("/api/tasks?id=" + b.dataset.cd, { method: "DELETE" }); loadTasks(); }
+    catch (e) { toast(e.message, "bad"); }
+  });
+}
+$("#btnAddTask").onclick = async () => {
+  const t = {
+    name: $("#tName").value || "未命名",
+    kind: $("#tKind").value,
+    mode: $("#tMode").value,
+    at: $("#tDaily").value,
+    every: parseInt($("#tEvery").value || "0", 10),
+    minutes: parseInt($("#tMinutes").value || "0", 10),
+    text: $("#tText").value,
+    enabled: true,
+  };
+  try { await api("/api/tasks", { method: "POST", body: JSON.stringify(t) }); $("#tName").value = ""; loadTasks(); toast("已添加", "ok"); }
+  catch (e) { toast(e.message, "bad"); }
+};
+
+/* ---------- 自检与配置 ---------- */
+async function runSelfCheck() {
+  $("#checkBody").innerHTML = '<div class="muted">检测中…</div>';
+  let j;
+  try { j = await api("/api/selfcheck"); } catch (e) { $("#checkBody").innerHTML = '<div class="muted">' + esc(e.message) + "</div>"; return; }
+  const color = { ok: "var(--ok)", warn: "var(--warn)", bad: "var(--bad)" };
+  $("#checkBody").innerHTML = (j.items || []).map(it => `
+    <div class="row" style="padding:6px 0;border-bottom:1px solid var(--line)">
+      <span class="dot" style="background:${color[it.level] || "#555"};box-shadow:none"></span>
+      <span style="width:120px">${esc(it.name)}</span>
+      <span class="muted grow">${esc(it.msg)}</span>
+    </div>`).join("") || '<div class="muted">没有检测项</div>';
+}
+$("#btnSelfCheck").onclick = runSelfCheck;
+$("#btnRedetect").onclick = async () => {
+  try { await api("/api/redetect", { method: "POST" }); toast("已重新探测", "ok"); loadConfig(); refreshStatus(); }
+  catch (e) { toast(e.message, "bad"); }
+};
+
+async function loadConfig() {
+  let j;
+  try { j = await api("/api/config"); } catch (e) { return; }
+  const d = j.det, s = j.state;
+  $("#selScript").innerHTML = '<option value="">（不用脚本，用 java -jar）</option>' +
+    (d.scripts || []).map(n => `<option value="${esc(n)}" ${s.startScript === n ? "selected" : ""}>${esc(n)}</option>`).join("");
+  $("#selJar").innerHTML = '<option value="">（自动：' + esc(d.jar || "无") + "）</option>" +
+    (d.jars || []).map(n => `<option value="${esc(n)}" ${s.jar === n ? "selected" : ""}>${esc(n)}</option>`).join("");
+  $("#chkAutoRestart").checked = !!s.autoRestart;
+  $("#keepInput").value = s.backupKeep || 7;
+  renderProps(j.props || {});
+}
+$("#btnSaveLaunch").onclick = async () => {
+  try {
+    await api("/api/config", {
+      method: "POST",
+      body: JSON.stringify({
+        startScript: $("#selScript").value,
+        jar: $("#selJar").value,
+        backupKeep: parseInt($("#keepInput").value || "7", 10),
+        presets: STATUS && STATUS.state ? STATUS.state.presets : [],
+        autoRestart: $("#chkAutoRestart").checked,
+        password: PASS,
+      }),
+    });
+    toast("已保存，下次启动生效", "ok");
+  } catch (e) { toast(e.message, "bad"); }
+};
+$("#btnSavePass").onclick = async () => {
+  const v = $("#passInput").value;
+  if (v && v.length < 4) { toast("密码至少 4 位", "bad"); return; }
+  try {
+    const s = STATUS && STATUS.state ? STATUS.state : {};
+    await api("/api/config", { method: "POST", body: JSON.stringify({ startScript: s.startScript || "", jar: s.jar || "", backupKeep: s.backupKeep || 7, presets: s.presets || [], autoRestart: !!s.autoRestart, password: v }) });
+    PASS = v; localStorage.setItem("panelPass", v);
+    $("#passInput").value = "";
+    toast(v ? "已设置密码，刷新页面后生效" : "已取消密码", "ok");
+  } catch (e) { toast(e.message, "bad"); }
+};
+
+async function loadProps() {
+  let j;
+  try { j = await api("/api/props"); } catch (e) { return; }
+  renderProps(j.props || {});
+}
+const propHints = {
+  "motd": "服务器列表里显示的两行简介",
+  "server-port": "玩家连接的端口",
+  "max-players": "最大同时在线",
+  "online-mode": "true 走正版验证；用 LittleSkin 时通常 false",
+  "white-list": "开启白名单",
+  "enforce-whitelist": "白名单之外的在线玩家直接踢掉",
+  "difficulty": "peaceful / easy / normal / hard",
+  "gamemode": "survival / creative / adventure / spectator",
+  "pvp": "允许玩家互相伤害",
+  "spawn-protection": "出生点保护边长参数，实际范围 = 2×值+1，需有 OP 才生效",
+  "view-distance": "视距，越大越吃内存",
+  "simulation-distance": "模拟距离",
+  "level-name": "存档目录名",
+};
+function renderProps(props) {
+  $("#propsGrid").innerHTML = Object.keys(propHints).map(k => {
+    const v = props[k] == null ? "" : props[k];
+    return `<div><div class="k muted" style="font-size:12px">${k}</div>
+      <input data-k="${k}" value="${esc(v)}" style="width:100%" />
+      <div class="hint">${propHints[k]}</div></div>`;
+  }).join("");
+}
+$("#btnSaveProps").onclick = async () => {
+  const body = {};
+  $$("#propsGrid input").forEach(i => { body[i.dataset.k] = i.value; });
+  try { const j = await api("/api/props", { method: "POST", body: JSON.stringify(body) }); renderProps(j.props || {}); toast("已写入 server.properties，重启后生效", "ok"); }
+  catch (e) { toast(e.message, "bad"); }
+};
+
+/* ---------- 切页 ---------- */
+$("#nav").querySelectorAll("button").forEach(b => b.onclick = () => {
+  $$("#nav button").forEach(x => x.classList.toggle("act", x === b));
+  $$(".page").forEach(p => p.classList.remove("act"));
+  $("#p-" + b.dataset.p).classList.add("act");
+  const p = b.dataset.p;
+  if (p === "players") loadPlayers();
+  if (p === "mods") loadMods();
+  if (p === "backups") loadBackups();
+  if (p === "tasks") loadTasks();
+  if (p === "check") { loadConfig(); runSelfCheck(); }
+});
+
+$("#btnExit").onclick = async () => {
+  if (!confirm("退出面板？服务端进程会继续运行，下次要用再双击 HamRadioPanel.exe。")) return;
+  try { await api("/api/exit", { method: "POST" }); } catch (e) {}
+  document.body.innerHTML = '<div style="padding:40px;font:16px sans-serif;color:#8b98a6">面板已退出，可以关闭这个页面。</div>';
+};
+
+/* ---------- 启动 ---------- */
+(async function boot() {
+  try {
+    const p = await fetch("/api/ping").then(r => r.json());
+    if (p.needPass && !PASS) {
+      const v = prompt("面板已设置密码");
+      if (v) { PASS = v; localStorage.setItem("panelPass", v); }
+    }
+  } catch (e) {}
+  refreshStatus();
+  startLogStream();
+  setInterval(refreshStatus, 1500);
+  setInterval(() => { if ($("#p-players").classList.contains("act")) loadPlayers(); }, 5000);
+  setInterval(() => { if ($("#p-backups").classList.contains("act")) loadBackups(); }, 6000);
+})();
+</script>
+</body>
+</html>
