@@ -56,6 +56,9 @@ type PanelState struct {
 	AutoRestart bool     `json:"autoRestart"`
 	Password    string   `json:"password"`
 	LastTab     string   `json:"lastTab"`
+	// ListenCommand 是「地图」页点「监听」时发给气象卫星附属的指令模板，
+	// 可用占位符 {station}（站点 ID）与 {name}（站点名）。
+	ListenCommand string `json:"listenCommand"`
 }
 
 // LogLine 是控制台的一行。
@@ -192,6 +195,7 @@ func defaultState() PanelState {
 		BackupKeep:  7,
 		AutoRestart: true,
 		Presets:     []string{"time set day", "weather clear", "save-all flush", "list"},
+		ListenCommand: "wxsat listen {station}",
 	}
 }
 

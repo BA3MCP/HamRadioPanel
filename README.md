@@ -1,113 +1,147 @@
-# HamRadioPanel
+# HamRadioPanel 2.0.0
 
-服务端开着的时候，你真正想干的就四件事：看它有没有报错、把卡住的人处理掉、装个新 Mod、开荒前备个份。这四件事现在都在一个网页里，双击一个 7 MB 的 exe 就有。
 
-- **零配置**：丢进服务端根目录就行，认你自己的 `start.bat`，不要求你填路径、不改你的脚本
-- **六页**：控制台、玩家、Mod、备份、定时、自检
-- **不闪黑框**：后台的 `tasklist`、`reg`、`java -version` 全部隐藏窗口执行
-- **不给外网开门**：只监听 `127.0.0.1`
--源码 Apache-2.0
 
-## 存放
+## 一 功能
 
-把 `HamRadioPanel.exe` 直接丢进服务端根目录，和 `start.bat`、`fabric-server-launch.jar`、`mods`、`world` 放在一起。它按自己所在目录找工作，不读别处的配置。
+1. 管一个已经开着的 Minecraft 服务端：启动、停止、重启、看进程内存与运行时长。
+2. 收发服务器指令，结果写进日志；可存常用指令。
+3. 看在线玩家，选中后看挖掘、击杀、行走、合成等统计。
+4. 模组列表开关：把 `.jar` 改名成 `.jar.disabled` 或改回来。
+5. 世界备份：新建、恢复、删除，恢复前自动再备一次。
+6. 改 `server.properties` 的常用键值，保留其余行。
+7. 地图页：显示服务器二维地图和所有气象卫星 SDR 站点，点站点可发监听指令。
 
+界面上没有任何网页元素，也不再占用 8620 端口。
+
+## 二 用法
+
+### 2.1 放置
+
+把 `HamRadioPanel.exe` 放进服务端根目录，也就是 `fabric-server-launch.jar`、`start.bat`、`mods/` 所在的那一层，双击运行。
+
+面板按 exe 所在目录认服务端，所以放在别处会认不到脚本和 jar。
+
+### 2.2 控制台
+
+* 启动 / 停止 / 重启：优先用目录里的 `start.bat`，没有脚本就直接 `java -jar` 拉起服务端 jar。
+* 立即备份：把世界打包进 `panel-backups/`。
+* 打开目录：资源管理器打开服务端根目录。
+* 重新检测：重扫脚本、jar、Java、端口。
+* 退出面板：服务器还在跑会先问一句，确认后连服务端一起停。
+* 命令框 + 发送：走 RCON（服务端开了 `enable-rcon` 时），没开就走服务端标准输入。
+* 常用指令下拉：选中即填入命令框。
+
+### 2.3 玩家
+
+只列当前在线的玩家。点一个名字，右侧显示 UUID、本次在线时长、总游戏时长、挖掘 / 放置 / 击杀 / 死亡 / 行走 / 合成 / 拾取，以及常挖的前几类方块。数据来自 `world/stats`。
+
+### 2.4 模组
+
+列出 `mods/` 里所有文件，`\[开]` / `\[关]` 表示是否生效。选中后点「启用 / 禁用」切换，右侧显示文件、modid、版本、环境（`仅客户端` 会标出来）。
+
+### 2.5 备份
+
+列表显示文件名、大小、时间、备注。新建 / 恢复 / 删除都在这一页。恢复会先自动备份当前世界，再解包覆盖。
+
+### 2.6 属性
+
+五行常用键：`motd`、`max-players`、`online-mode`、`difficulty`、`pvp`。保存只改这几行，其余注释和键值原样保留，重启服务端后生效。
+
+### 2.7 地图
+
+左侧画布画地图与站点，右侧列表是全部站点。
+
+* 画布上有底图就铺底图，没有底图就按导出文件里的 `bounds` 画坐标网格，站点仍然按真实 X / Z 落点。
+* 站点圆点：绿色待命，蓝色正在收（`streaming` / `recording` / `rx`），灰色离线，黄色是当前选中。
+* 点圆点或列表项，右侧显示坐标、维度、卫星、频率、增益、状态、操作员。
+* 「监听」把一条服务器指令发给模组，默认模板 `wxsat listen {station}`，可在页面上改，点「保存模板」写进 `panel-state.json`。
+* 「刷新」重读导出文件；页面开着时每 5 秒自动重读一次。
+
+## 三 地图页的数据来源
+
+### 3.1 检测
+
+面板先看 `mods/` 里有没有 `hamradio\_wxsat`（文件名带 `wxsat` 也算）。没有就把本页的列表、监听、打开导出目录全部置灰，只留一句提示。有模组但没有导出文件，也置灰，并提示去生成导出文件。
+
+### 3.2 导出文件位置
+
+按顺序找第一个存在的：
+
+1. `config/hamradio-wxsat/panel-export.json`（模组自己写的位置）
+2. `config/hamradio\_wxsat/panel-export.json`
+3. `panel-export.json`
+4. `wxsat-export.json`
+
+### 3.3 字段
+
+```json
+{
+  "updated": "2026-12-27T20:00:00Z",
+  "dimension": "minecraft:overworld",
+  "mapPng": "panel-map.png",
+  "bounds": { "x0": -2048, "z0": -2048, "x1": 2048, "z1": 2048 },
+  "stations": \[
+    {
+      "id": "st\_tower",
+      "name": "塔顶站",
+      "x": 128.5, "z": -64.0, "y": 98,
+      "dimension": "minecraft:overworld",
+      "satellite": "NOAA-19",
+      "freqHz": 137100000,
+      "gain": 24,
+      "state": "idle",
+      "player": "BA3MCP"
+    }
+  ]
+}
 ```
-服务端根目录/
-├─ HamRadioPanel.exe   ← 放这里
-├─ start.bat           ← 你原来的启动脚本，面板会直接用它
-├─ server.properties
-├─ mods/
-└─ world/
-```
 
-## 开始
+* `mapPng`：相对导出文件所在目录，或绝对路径。只认 PNG，按 `bounds` 拉伸铺满画布。
+* `bounds`：`x0 / z0` 是地图左上角对应的世界坐标，`x1 / z1` 是右下角。MC 里北是 -Z，所以 Z 小的在上方。
+* `stations\[].state`：`idle`、`streaming`、`recording`、`rx`、`offline`，只有前四个里的 `streaming` / `recording` / `rx` 画蓝色。
 
-1. 双击 `HamRadioPanel.exe`。不会弹黑框，几秒后浏览器自动打开 `http://127.0.0.1:8620`。
-2. 面板自己认出三件事：目录里的 `start.bat`、服务端 jar、Java 25。认出来就能直接点「启动」。
-3. 点「启动」= 在服务端目录里执行你的 `start.bat`，日志实时刷进控制台页。要停就点「停止」，它先发 `stop` 让服务端正常关，45 秒还没退才强杀。
+## 四 配置文件
 
-浏览器没自动弹，就自己开 `http://127.0.0.1:8620`。8620 被占了会自动往后顺延（8621、8622…），当前地址在 `panel.log` 里也有。
+首次运行在服务端目录生成 `panel-state.json`：
 
-再双击一次 exe 不会开第二个面板，会直接把已经在跑的那个页面打开。
-
-面板自己在后台跑的那些命令（`tasklist` 读内存、`reg query` 找 Java、`java -version` 认版本、`taskkill` 收进程）全部在隐藏窗口里执行，你不会再看到黑框一闪而过。1.0.1 修的就是这个：以前每次刷新内存占用都会弹一个 `C:\\\\\\\\Windows\\\\\\\\System32\\\\\\\\tasklist.exe` 窗口。
-
-## 六页功能
-
-**控制台**
-启动 / 重启 / 停止 / 强制结束。下面是实时日志，关键字自动上色（ERROR 红、WARN 黄）。命令输入框回车即发，不用加 `/`；上面一排是预设命令按钮（`time set day`、`weather clear`、`save-all flush`、`list`），想换成自己的常用命令改 `panel-state.json` 里的 `presets`。
-
-**玩家**
-左边在线玩家点名字，右边出详情：本次在线多久、累计游戏时间、破坏方块数、放置方块数（标了 ≈）、击杀生物、死亡次数、行走距离、合成 / 拾取 / 损坏工具，以及挖得最多的五类方块、杀得最多的五种生物。底部可以直接给 OP / 收回 OP。
-数据来自 `world/stats/<uuid>.json` 和 `usercache.json`，面板只读，不改存档。
-
-**Mod**
-列出 `mods` 里所有 jar：名称、modid、版本、客户端/服务端、大小。点「禁用」就是把文件名改成 `.jar.disabled`，不删文件，下次启动生效；「删除」是真删，会二次确认。右边能直接上传 jar。同一个 modid 出现两份会在名字后面标出来。
-
-**备份**
-填个备注（比如「开荒前」）点「开始备份」。流程是：`save-off` → `save-all flush` → 等日志真的出现这一次的 `Saved the game` → 打包 `world` 和 `config` → `save-on`。中间任何一步失败也会把 `save-on` 补回去，不会让存档一直停写。
-备份文件在 `panel-backups/`，可以下载、删除、还原。还原会先把当前存档自动备份一份再覆盖，覆盖完按原来的运行状态决定要不要重新启动。保留份数默认 7，超出的自动删最旧的。
-
-**定时**
-支持五种：备份、重启、停止、执行命令、广播。周期三种：每天几点、每 N 小时、每 N 分钟。重启任务会先广播「30 秒后重启」「10 秒后重启」再真正重启。每条任务都记下次执行时间和上次结果。
-
-**自检**
-一次性体检：Java 版本够不够 25、启动方式走脚本还是 `java -jar`、`server.properties` 关键项、存档目录在不在、Mod 数量与 client-only 数量、hamradio 版本、服务端端口有没有被占、磁盘剩余。下面是 `server.properties` 常用项的编辑框（改完要重启服务端才生效），以及启动脚本 / jar 的手动指定、异常退出自动重启开关、面板密码。
-密码默认空，面板只监听 `127.0.0.1`，别人从外网连不进来；要设密码就在这页填。
-
-## 它写了哪些文件
-
-都写在服务端根目录，删掉不影响服务端本身：
-
-|文件|作用|
+|键|含义|
 |-|-|
-|`panel-state.json`|面板自己的状态：选的脚本、保留份数、预设命令、定时任务、密码|
-|`panel.log`|面板启动与异常记录，浏览器打不开时先看它|
-|`panel-audit.log`|谁在什么时候发了哪条命令（每行：时间、来源、命令）|
-|`panel-backups/`|备份 zip|
+|`startScript`|指定启动脚本，空则用自动检测到的|
+|`jar`|指定服务端 jar|
+|`backupKeep`|备份保留份数，默认 7|
+|`presets`|控制台常用指令|
+|`autoRestart`|崩溃后自动重启|
+|`listenCommand`|地图页监听指令模板，支持 `{station}` 与 `{name}`|
+|`tasks`|定时任务（本版仍从文件读，界面不编辑）|
 
-`server.properties`、`mods`、`world` 只有你主动点保存/开关/删除/还原时才会动。
+另生成 `panel-audit.log`，记录每条手动发出的指令和时间。
 
-## 检测Java
+## 五 限制
 
-顺序：`JAVA\\\\\\\_HOME` → 注册表（JavaSoft / Adoptium / Microsoft）→ `PATH` 里的 `java` → `Program Files` 下的常见 JDK 目录 → `.minecraft\\\\\\\\runtime` 里的运行时。每个候选都真跑一次 `java -version` 看主版本，优先 25。
+1. 本版在 Linux 上交叉编译，只验证了 `go build` 通过，没有在真实 Windows 上跑过界面。
+2. 地图页不自己解析 `.mca` 区域文件，也不做音频解码：底图和站点都由 `hamradio\_wxsat` 1.1.0 起的导出功能写，路径 `config/hamradio-wxsat/`。模组没装或没导出，本页就只能置灰。
+3. 「监听」发的是服务器指令，声音还是在游戏里听，面板不播音频。
+4. 定时任务仍然是文件配置，界面只显示任务数与自动重启开关。
+5. 窗口是固定尺寸，随系统缩放会等比放大，不跟随拖拽调整大小。
+6. RCON 未开启时，指令走服务端标准输入，服务端没运行就发不出去。
 
-**注意**：如果 `start.bat` 里写死了 java 路径（LittleSkin + authlib-injector 那一串），面板只负责执行这个 bat，bat 里用哪个 java 由 bat 决定。面板探测到的 Java 只在你选择「不用脚本、用 java -jar」时才真正参与启动。
+## 六 构建
 
-## 协议
-
-Apache License 2.0，和 hamradio 本体一致。`面板源码.zip` 里带完整 `LICENSE`，每个 `.go` 文件、前端页面的版权头都是：
-
+```bash
+cd src
+GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-H windowsgui -s -w" -o HamRadioPanel.exe .
 ```
-Copyright 2026 BA3MCP
-Licensed under the Apache License, Version 2.0
-http://www.apache.org/licenses/LICENSE-2.0
-```
 
-自己改、自己用、二次分发都行；改过的文件按 2.0 的要求保留版权头并注明改了哪里。exe 的版本信息里也写了 `Copyright 2026 BA3MCP (Apache-2.0)`。
+Go 1.23 及以上。零外部依赖，只调 `user32` / `gdi32` / `comctl32` / `shell32` / `ole32`，因此不需要 syso 里的 walk 清单。
 
-## 常见问题
+## 七 变更
 
-**双击没反应**
-看根目录有没有生成 `panel.log`。有就说明它跑起来了，只是浏览器没弹；手动开 `http://127.0.0.1:8620`。没有 `panel.log` 说明被 Windows 拦了，右键属性勾「解除锁定」，或杀软加白。
+相对 1.0.1：
 
-**Windows 提示「未知发布者」**
-先跑 `安装证书.bat`（管理员）。跑完签名会显示为 BA3MCP 且受本机信任。还提示就点「更多信息 → 仍要运行」，SmartScreen 拦陌生文件是常态，装证书也不一定立刻放行。
-
-**启动报 Java 版本低**
-你选了「不用脚本」，而探测到的是 Java 11/17。要么在自检页把启动脚本选回 `start.bat`，要么装 Java 25。
-
-**端口 25570 被占**
-一般是上一次服务端没退干净。控制台点「强制结束」，或在自检页看「端口」那一项。
-
-**想换面板端口**
-关掉面板，改 `panel-state.json` 里的 `panelPort`，或者命令行 `HamRadioPanel.exe -port 9000`。
-
-**面板关了服务器还在跑吗**
-在。面板只是遥控器。「退出面板」只关面板本身，服务端进程照旧；要停服务器请先在控制台点「停止」。
-
-## 卸载
-
-删 `HamRadioPanel.exe`、`panel-state.json`、`panel.log`、`panel-audit.log`、`panel-backups/` 即可。服务端一个字节都不受影响。
+* 去掉本地 HTTP 服务与浏览器界面，改成原生窗口，不再占端口。
+* 五个页签原样保留：控制台、玩家、模组、备份、属性。
+* 新增地图页：PNG 底图 + 站点分布 + 点击监听，未装附属整页置灰。
+* 子进程一律隐藏控制台，不会再弹黑窗。
+* 版本号 2.0.0。
 
